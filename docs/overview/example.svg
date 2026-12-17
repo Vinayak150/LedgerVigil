@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="328" viewBox="0 0 1080 328" role="img" aria-labelledby="title desc">
+<title id="title">LedgerVigil · Processor settlement</title>
+<desc id="desc">Synthetic INR example for STL-3001. Gross receipt 50,000, Processor fee 1,000, Bank deposit 49,000.</desc>
+<rect width="1080" height="328" rx="20" fill="#103e35"/>
+<g fill="none" stroke="#246054" stroke-width="1.2">
+<path d="M670 0 l100 109 h310"/>
+<path d="M689 0 l100 109 h291"/>
+<path d="M708 0 l100 109 h272"/>
+<path d="M727 0 l100 109 h253"/>
+<path d="M746 0 l100 109 h234"/>
+<path d="M765 0 l100 109 h215"/>
+<path d="M784 0 l100 109 h196"/>
+<path d="M803 0 l100 109 h177"/>
+<path d="M822 0 l100 109 h158"/>
+<path d="M841 0 l100 109 h139"/>
+<path d="M860 0 l100 109 h120"/>
+<path d="M879 0 l100 109 h101"/>
+</g>
+<g font-family="Arial, Helvetica, sans-serif">
+<g transform="translate(46 36)" fill="none" stroke="#b5edcb" stroke-width="4" stroke-linejoin="round"><path d="M0 13 25 1 50 13 25 25Z M0 24 25 36 50 24 M0 35 25 47 50 35"/></g>
+<text x="112" y="74" fill="#fcfaf3" font-size="45" font-weight="bold" letter-spacing="-1.8">LedgerVigil</text>
+<text x="46" y="131" font-size="26" fill="#d6eade">Processor settlement  ·  STL-3001</text>
+<rect x="816" y="43" width="219" height="39" rx="19" fill="#103e35" stroke="#8cbfa8"/>
+<text x="925" y="69" text-anchor="middle" font-size="17" letter-spacing="2" fill="#dcf9df">SYNTHETIC  /  INR</text>
+<rect x="42" y="169" width="996" height="123" rx="12" fill="#fbfaf2"/>
+<rect x="716" y="169" width="322" height="123" rx="12" fill="#f8dc99"/>
+<path d="M367 191V269" stroke="#c7d6cd" stroke-width="2"/>
+<text x="69" y="211" font-size="22" fill="#354f44">Gross receipt</text><text x="69" y="264" font-size="44" font-weight="bold" fill="#103e35">50,000</text>
+<text x="397" y="211" font-size="22" fill="#354f44">Processor fee</text><text x="397" y="264" font-size="44" font-weight="bold" fill="#103e35">1,000</text>
+<text x="746" y="211" font-size="22" fill="#354f44">Bank deposit</text><text x="746" y="264" font-size="44" font-weight="bold" fill="#103e35">49,000</text></g></svg>

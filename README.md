@@ -1,61 +1,63 @@
 # LedgerVigil
 
-LedgerVigil is an auditable financial-change workflow: inspect source evidence,
-prepare a typed proposal, simulate it deterministically, obtain an independent
-review, then record the native settlement and its proof in one transaction.
-Amounts use exact decimal inputs; PostgreSQL owns the state transitions,
-tenant isolation, immutable history and concurrency controls.
+**Trace a processor settlement from the original statement to the journal entry.** LedgerVigil lets a preparer propose a change, an independent reviewer inspect the exact postings, and an auditor verify the resulting proof offline.
 
-**Current source: `0040_mfa_reset`.** This is an integration candidate. The owner's
-installed application remains at `0029_account_patch`. It has not been deployed.
-Accounting is **UNREVIEWED**; business effectiveness is **NOT ESTABLISHED**.
-See [release scope and open gates](docs/RELEASE.md) before running or assessing it.
-Historical test counts in evidence folders describe their recorded source trees.
+[Walk through a settlement](#follow-one-settlement) · [Review the controls](#where-the-controls-live) · [Run locally](#run-locally) · [Release scope](docs/RELEASE.md)
 
-## Implemented scope
+![Synthetic settlement STL-3001 in INR. A gross receipt of 50,000 less a fee of 1,000 leaves a bank deposit of 49,000.](docs/overview/example.svg)
 
-| Area | Behavior |
-| --- | --- |
-| Identity | Separate identity issuer and database login; password verification, sessions, CSRF, revocation, invitations, reset, membership administration and audit log |
-| MFA | Encrypted TOTP enrollment, replay refusal, single-use recovery codes, session step-up, 24-hour reset cooling-off and transactional key rotation |
-| Native workflow | SANDBOX RecordSettlement drafts/revisions, deterministic simulation, independent exceptions/review, approval/rejection, withdrawal, semantic revalidation and atomic execution |
-| Evidence | Source inspection, exact-byte integrity checks, financial reads, audited period close, durable export jobs, chained proof packs and recovery verification |
-| Detection | Gated deterministic advisory findings and review UI; no autonomous posting, no established business-accuracy claim |
-| QuickBooks | Separately gated read-only development-sandbox OAuth and replica; no QuickBooks write path or production connection |
+> **Public source snapshot · 0040_mfa_reset**
+> This revision supports synthetic settlement exercises in a SANDBOX ledger. The optional QuickBooks connector reads a development sandbox. Keep provider writes, BOOKS writes and production execution disabled. Accounting remains **UNREVIEWED** and business effectiveness is **NOT ESTABLISHED**.
 
-## Run and verify
+## Follow one settlement
 
-Use an isolated checkout with Python 3.14, Node 22 and PostgreSQL 18. Follow
-[reproduction instructions](docs/RELEASE.md), [deployment-validation setup](deploy/README.md)
-and the [operations runbook](deploy/RUNBOOK.md). Development provisioning must
-use a disposable synthetic database, never an existing database you care about.
-Pinned dependencies are in `requirements.lock`, `worker-requirements.lock` and
-`web/package-lock.json`. Native installation requires a backup and a successful
-rehearsal on a copy first; there is no permission to reset the installed database.
+A processor reports ₹50,000 collected. The bank shows ₹49,000. Where did the other ₹1,000 go?
 
-Generate private configuration with the operator tools. Never commit environment
-files, credentials, provider keys, dumps, backups, or MFA/recovery secrets.
-The issuer-only MFA key mount is in `deploy/compose.mfa.yaml`. See
-[MFA lifecycle](docs/MFA_LIFECYCLE.md), [issuer boundary](docs/IDENTITY_ISSUER.md),
-[QuickBooks sandbox setup](docs/QUICKBOOKS_SANDBOX.md) and
-[restore interlock](docs/RESTORE_INTERLOCK.md).
+1. Open the [payment fixture](fixtures/payments/typed-payment-matching-v1.json) and locate payment `PMT-2001`.
+2. Inspect [payout STL-3001](fixtures/settlements/typed-settlement-v1.json). Its ₹1,000 processor fee explains the difference. The bank deposit must equal gross less fee.
+3. Compare the expected entries below with the fixture's `settlement_postings`. Both sides total ₹50,000.
 
-Detection stays off unless explicitly enabled for a separate validation session.
-Provider writes, BOOKS writes and production gates remain closed. The connector
-has a separately recorded live OAuth/realm/read receipt on the earlier 0039
-workspace; that evidence does not attest a later candidate or X-1 through X-10.
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| Operating bank | ₹49,000 | — |
+| Processor fee expense | ₹1,000 | — |
+| Processor clearing | — | ₹50,000 |
 
-## Release limits
+The [fixture demonstration](tools/settlement_demo.py) uses a synthetic seed path. It deliberately shows missing evidence and a blocked execution preview. Repeating the same seed request returns the original result. A changed body for the same payout is refused. The [approval workflow](docs/NATIVE_APPROVAL.md) has its own permission and review checks.
 
-Refunds, voids, reversals and BootstrapLedger require their owning accounting
-contracts before implementation. HTTP import upload, CDC/webhooks, broader typed
-operations, and operational metrics/alerts are not complete. Final independent
-security review, native installation/rollback, real email delivery, hosted CI,
-qualified accounting review, independent evaluation labels and offsite recovery
-remain release gates. Local Git anchors are neither signatures nor offsite storage.
-Policy defaults and unresolved decisions retain their recorded PROPOSED status.
+## Where the controls live
 
-The dated review package provides the exact commit, manifest, executed checks,
-failed/setup attempts and completion matrix. A green test suite is not a claim
-that the full product is production-ready. Licensing and third-party attribution
-are recorded in `NOTICE.md`; do not infer an open-source license from publication.
+| Question | Implementation | Evidence |
+| --- | --- | --- |
+| Who can issue sessions or verify a second factor? | [Identity issuer](docs/IDENTITY_ISSUER.md) | [MFA lifecycle](docs/MFA_LIFECYCLE.md) |
+| Which evidence supports a proposed change? | [Source registry](docs/SOURCE_REGISTRY.md) | [Evidence overrides](docs/EVIDENCE_OVERRIDES.md) |
+| What happens if the underlying records change? | [Revalidation](docs/SEMANTIC_REVALIDATION.md) | [Simulation tests](tests/test_simulation.py) |
+| Can the preparer approve the same change? | [Independent approval](docs/NATIVE_APPROVAL.md) | [Approval tests](tests/test_native_approval.py) |
+| How can an auditor check the result? | [Execution proof format](docs/NATIVE_EXECUTION_PROOF.md) | [Proof tests](tests/test_execution_proof.py) |
+
+## Run locally
+
+For a first inspection, the proof verifier uses the Python standard library. Run from the repository root with Python 3.14.
+
+```sh
+python3 tools/verify_execution_proof.py --help
+```
+
+With an exported proof, use a digest obtained independently from the execution receipt.
+
+```sh
+python3 tools/verify_execution_proof.py --expected-sha256 "$EXPECTED_SHA256" "$PROOF_FILE"
+```
+
+A matching proof establishes internal consistency against the supplied digest. It cannot establish whether the accounting treatment was appropriate or the source statement complete.
+
+For the application, use **Python 3.14**, **Node 22.23.4** and **PostgreSQL 18**. Start with a fresh disposable database and synthetic records. The [reproduction guide](docs/RELEASE.md) and [CI workflow](.github/workflows/ci.yml) specify the dependency locks, setup order and required inputs. Use the [deployment guide](deploy/README.md) and [operations runbook](deploy/RUNBOOK.md) for an isolated rehearsal. Rehearse upgrades and rollback against a copy first.
+
+## Scope and data handling
+
+- Detection is opt-in for a separate validation session. The [QuickBooks sandbox](docs/QUICKBOOKS_SANDBOX.md) has its own authorization gate.
+- This snapshot excludes refunds, voids, reversals and ledger bootstrap. HTTP import upload, webhook and change tracking, and operating alerts remain incomplete.
+- Keep credentials, identity keys, company exports, recovery codes and backups outside Git. See [issuer key isolation](deploy/compose.mfa.yaml) and [restore controls](docs/RESTORE_INTERLOCK.md).
+- Independent security and accounting reviews, deployment rehearsal, email delivery, hosted CI, external recovery and independently labelled evaluation require separate evidence. Historical test counts apply only to the revisions tested. Proposed policies remain **PROPOSED**.
+
+[Ownership and third-party notices](NOTICE.md) · [Recovery drill](docs/RECOVERY_DRILL.md) · [Practical evaluation](docs/PRACTICAL_EVALUATION.md)
